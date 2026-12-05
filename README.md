@@ -35,13 +35,14 @@ CC BY 4.0): "Lake Balaton near Tapolca", "Strait of Gibraltar, 26 km N of
 Tangier".
 
 Compare asks for your dates, then answers two things on one page. At
-the top, one big button compares the spot with others on those dates, with
-a map beside it. The button lists your spots in the spot's own data first,
-AROME beside AROME, then the same place in each other source, then the
-rest of your spots. The map fetches a new spot where you click, in the
-spot's own data or any other. The spots then stand side by side in one
-table, best first, each with how many more or fewer days it gets than
-yours. Below, When to go shows the best days of the year for your wind,
+the top, with nothing to press, your other spots already stand side by
+side with yours on those dates, in one table, best first, each with how
+many more or fewer days it gets than yours: up to five of them, those in
+the spot's own data first, AROME beside AROME. Each of your spots is a
+chip above the table: click one to take it out or put it back. A click on
+the map beside them adds the spot there, in the spot's own data or any
+other, and a button adds the same place in each other source; a spot not
+on disk yet downloads first. Below, When to go shows the best days of the year for your wind,
 with your dates marked, and then your dates in full: at your spot, or at
 whichever spot you click in the table.
 

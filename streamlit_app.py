@@ -29,7 +29,7 @@ st.set_page_config(
 )
 
 # Goes up by 0.1 with every commit pushed to GitHub (3.0 -> 3.1).
-APP_VERSION = "3.5"
+APP_VERSION = "3.6"
 
 def svg_image(markup, view_box, css_class=""):
     """A drawing for st.html. Its sanitiser drops <svg> outright but lets an
@@ -62,6 +62,24 @@ st.html(
     /* One bar across the top of every screen: the mark, and inside a spot
        the way back. Streamlit's deploy button has no place in a finished app. */
     [data-testid="stAppDeployButton"] { display: none; }
+    /* While the app works, a sailboat rocks beside the Stop button in place
+       of Streamlit's cycling sports figures. A mask lets CSS colour it. */
+    [data-testid="stStatusWidgetRunningIcon"] {
+        width: 1.6rem; height: 1.6rem;
+        background: rgba(231, 235, 243, .6);
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11 2v13H3.5z'/%3E%3Cpath d='M13 4.5c3.6 2.6 5.8 6 6.3 10.5H13z'/%3E%3Cpath d='M2 17h20l-2.9 3.7a1.6 1.6 0 0 1-1.3.6H6.2a1.6 1.6 0 0 1-1.3-.6z'/%3E%3C/svg%3E") center / contain no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11 2v13H3.5z'/%3E%3Cpath d='M13 4.5c3.6 2.6 5.8 6 6.3 10.5H13z'/%3E%3Cpath d='M2 17h20l-2.9 3.7a1.6 1.6 0 0 1-1.3.6H6.2a1.6 1.6 0 0 1-1.3-.6z'/%3E%3C/svg%3E") center / contain no-repeat;
+        transform-origin: 50% 85%;
+        animation: sailRock 1.6s ease-in-out infinite;
+    }
+    [data-testid="stStatusWidgetRunningIcon"] > * { display: none; }
+    @keyframes sailRock {
+        0%, 100% { transform: rotate(-7deg); }
+        50% { transform: rotate(7deg) translateY(-1px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        [data-testid="stStatusWidgetRunningIcon"] { animation: none; }
+    }
     [data-testid="stMainBlockContainer"] { padding-top: 3.8rem; }
     /* Wide screens get used: narrower margins than Streamlit's own. */
     @media (min-width: 1000px) {
@@ -2947,9 +2965,11 @@ if st.session_state["mode"] is None:
                 st.session_state["mode"] = target
                 st.session_state.pop("last_mode", None)
                 # The compare view starts from its first question every time,
-                # with this spot spelled out under the table.
+                # with all your spots compared and this one spelled out under
+                # the table.
                 st.session_state["trip_step"] = 0
                 st.session_state.pop("trip_shown", None)
+                st.session_state.pop("trip_compare_for", None)
                 st.rerun()
     small_print()
     st.stop()
@@ -2957,9 +2977,10 @@ if st.session_state["mode"] is None:
 
 # --- The filter and the trip's dates -------------------------------------
 # The compare view asks one question, your dates; the rest of its filter is
-# in the sidebar beside the answer, and the spots it compares are picked in
-# a window of their own. The rating has the same sidebar, and the settings share their
-# keys, so one given in either view is already there in the other.
+# in the sidebar beside the answer, and the spots it compares are your own,
+# a chip each to take one out or put it back. The rating has the same
+# sidebar, and the settings share their keys, so one given in either view is
+# already there in the other.
 
 # Where the trip's dates start before you pick: these days of next month.
 TRIP_DAYS = (10, 16)
@@ -3260,8 +3281,8 @@ def ask_trip_dates(title, default):
         return
     with st.container(key="trip_page"):
         st.html(f'<div class="view-title">{title}</div>'
-                '<div class="view-sub">Pick your dates. Then compare this spot with other '
-                "spots on them, or see when to go.</div>")
+                '<div class="view-sub">Pick your dates. Your other spots then stand beside '
+                "this one on them, and below, when to go.</div>")
         with st.container(key="asking"):
             st.html('<div class="asking">When are you there?</div>')
             ask_dates("trip_dates", default, YEAR_ROWS_UP_TO)
@@ -3379,19 +3400,18 @@ ANSWER_CSS = """
     margin-top: .2rem; font-size: 1.05rem; font-weight: 600; line-height: 1.45; color: #e7ebf3;
 }
 .stage-verdict b { color: #2dd4bf; }
-.st-key-trip_cta, .st-key-trip_compared {
-    margin-top: 1.1rem; padding: 1.4rem 1.5rem !important; border: 1px solid #2dd4bf;
-    border-radius: 12px; background: #0f1a1d;
+/* The comparison's box: edged in teal while there is nothing in it yet. */
+.st-key-trip_panel {
+    margin-top: 1.1rem; padding: 1.4rem 1.5rem !important; border: 1px solid #273043;
+    border-radius: 12px; background: #0c1017;
 }
-.st-key-trip_compared { border-color: #273043; background: #0c1017; }
+.st-key-trip_panel:has(.invite) { border-color: #2dd4bf; background: #0f1a1d; }
 .cta-title {
     font-size: clamp(1.35rem, 2.4vw, 1.75rem); font-weight: 800; line-height: 1.15;
     letter-spacing: -.02em; color: #e7ebf3;
 }
 .cta-sub { margin-top: .4rem; max-width: 64ch; font-size: .98rem; line-height: 1.55; color: #a7b1c4; }
-/* The button that starts a comparison: the largest on the page. */
-.st-key-trip_open_compare button { min-height: 3.2rem; padding: 0 1.7rem; }
-.st-key-trip_open_compare button p { font-size: 1.08rem; }
+.st-key-compare_chips { margin-top: .6rem; }
 .st-key-map_source [data-testid="stButtonGroup"] > div { flex-wrap: wrap; }
 .scroll-cue {
     display: inline-flex; align-items: center; gap: .5rem; margin-top: 1rem;
@@ -3489,24 +3509,9 @@ ANSWER_CSS = """
 }
 .legend b { color: #e7ebf3; }
 
-/* The picker: a label over each group, a row a spot with its one button,
-   edged in teal once it is in the comparison. */
-.pick-label { margin-top: .5rem; font-size: .95rem; font-weight: 700; color: #e7ebf3; }
-[class*="st-key-pickrow_"] {
-    padding: .55rem .7rem .55rem .9rem !important; border: 1px solid #273043;
-    border-radius: 8px; background: #10141c; flex-wrap: nowrap !important;
-}
-[class*="st-key-pickrow_"][class*="__added"] { border-color: #2dd4bf; background: #0f1a1d; }
-[class*="st-key-pickrow_"] > div:first-child { flex: 1 1 auto !important; min-width: 0 !important; }
-[class*="st-key-pickrow_"] > div:not(:first-child) { flex: 0 0 auto !important; }
-[class*="st-key-pickrow_"] p { margin-bottom: 0; line-height: 1.45; }
-[class*="st-key-pickrow_"] [data-testid="stMarkdownContainer"] { margin-bottom: 0; }
-/* On a phone the text takes the row, its button a line below. */
-@media (max-width: 640px) {
-    [class*="st-key-pickrow_"] { flex-wrap: wrap !important; }
-    [class*="st-key-pickrow_"] > div:first-child { flex: 1 0 100% !important; }
-}
-.st-key-pick_foot { margin-top: .6rem; padding-top: .9rem; border-top: 1px solid #273043; }
+/* This spot in other data: a label over its buttons, which wrap. */
+.pick-label { margin-top: .5rem; font-size: .875rem; color: #e7ebf3; }
+.st-key-also_here { flex-wrap: wrap !important; }
 
 </style>
 """
@@ -3836,12 +3841,13 @@ if st.session_state["mode"] == "explore":
 # --- Compare: your dates, then what to expect ------------------------------
 # Your dates, a regatta or a week away, at this spot: you pick the days, and
 # the wind you need and your hours on the water come from the filter on the
-# left. Then one page with two things on it, one under the other. On top, a
-# big button that compares this spot with others on your dates, in its own
-# data to start with and in any other at a click; once you have, the spots
-# side by side in one table. Below it, when to go: the best days of the year
-# for your wind, then your dates in full, here or at the spot you click in
-# the table.
+# left. Then one page with two things on it, one under the other. On top,
+# your other spots side by side with this one on your dates, in one table,
+# with nothing to press: a chip each takes one out or puts it back, and a
+# click on the map beside them adds any other place, in this spot's data or
+# any other, downloaded first where need be. Below it, when to go: the best
+# days of the year for your wind, then your dates in full, here or at the
+# spot you click in the table.
 
 DATES_HINT = ("Every year on record is checked on these days. Wind and hours on the water "
               "are set in the filter.")
@@ -4045,14 +4051,28 @@ def add_compare(key):
         st.session_state["trip_compare"] = [*chosen, key]
 
 
-def drop_compare(key):
-    st.session_state["trip_compare"] = [
-        other for other in st.session_state.get("trip_compare", []) if other != key
-    ]
+def first_compared(spots, here):
+    """What a comparison starts with, nothing to press: your other spots
+    with a record here, those in this spot's own data first, like with
+    like, then the rest in the order you added them, at most
+    COMPARE_UP_TO of them."""
+    others = [key for key in spots if key != here]
+    alike = [key for key in others if spots[key].get("source", "era5") == SOURCE]
+    return [*alike, *(key for key in others if key not in alike)][:COMPARE_UP_TO]
 
 
-def clear_compare():
-    st.session_state["trip_compare"] = []
+def chips_changed(before):
+    """A chip clicked: its spot comes out of the comparison, or goes in at
+    the end while there is room, the others staying where they were."""
+    picked = st.session_state.get("compare_chips") or []
+    staying = [key for key in before if key in picked]
+    joining = [key for key in picked if key not in before]
+    if len(staying) + len(joining) > COMPARE_UP_TO:
+        st.toast(FULL, icon=":material/info:")
+        joining = joining[:COMPARE_UP_TO - len(staying)]
+    st.session_state["trip_compare"] = [*staying, *joining]
+    # What the map said about its last click is old news now.
+    st.session_state.pop("compare_said", None)
 
 
 def compared_keys(spots, here):
@@ -4063,7 +4083,8 @@ def compared_keys(spots, here):
 
 
 def compare_stored(candidate):
-    """A spot already on disk joins the comparison, and your list."""
+    """A spot already on disk joins the comparison, and your list, so it
+    is one of your chips from then on."""
     if spot_key(candidate) not in load_registry():
         remember_location(candidate)
     follow(candidate)
@@ -4154,51 +4175,83 @@ def source_tag(spot):
     return f'<span title="{html.escape(source_credit(spot))}">{short}</span>'
 
 
-def pick_label(text):
-    st.html(f'<div class="pick-label">{html.escape(text)}</div>')
+MARKDOWN_SIGNS = re.compile(r"([\\`*_\[\]<>#~|$])")
 
 
-def pick_row(candidate, row_key, chosen, room, what, scope="fragment"):
-    """One spot you could compare, as a row: `what` it is, its source,
-    measured or modelled, on disk or not, and its one button: Add, Download
-    and add, or Remove once it is in. A download runs in the row itself,
-    then reruns `scope`: the picker it sits in, or the whole page."""
+def as_text(words):
+    """Words a chip or button shows as they are, not read as Markdown."""
+    return MARKDOWN_SIGNS.sub(r"\\\1", words)
+
+
+def join_compare(candidate, slot):
+    """A spot joins the comparison and your list, downloaded first behind a
+    bar in `slot` where its record is not on disk yet. Returns why not
+    where the download fails, else None."""
     candidate = {name: value for name, value in candidate.items() if name != "path"}
-    key, source = spot_key(candidate), candidate["source"]
-    stored, added = spot_path(candidate).exists(), key in chosen
-    if candidate.get("station"):
-        height = candidate.get("height")
-        how = (f"{plain_source(source)} · measured"
-               + (f", {height:.0f} m above the sea" if pd.notna(height) else ""))
-    else:
-        how = (f"{plain_source(source)} · modelled, {CELL_SIZES[source]} cell"
-               + (f", since {AROME_SINCE:%B %Y}" if source == "arome" else ""))
-    state = ("in the comparison" if added else "on disk" if stored
-             else f"not downloaded yet, {DOWNLOAD_TIME[source]}")
-    fetch = False
-    with st.container(horizontal=True, vertical_alignment="center",
-                      key=f"pickrow_{row_key}_{key}{'__added' if added else ''}"):
-        st.markdown(f"{what}  \n:gray[{how} · {state}]", width="stretch")
-        button = {"key": f"pickbtn_{row_key}_{key}", "width": "content"}
-        if added:
-            st.button("Remove", icon=":material/close:", on_click=drop_compare, args=(key,),
-                      **button)
-        elif not room:
-            st.button("Add", icon=":material/add:", disabled=True, help=FULL, **button)
-        elif stored:
-            st.button("Add", icon=":material/add:", on_click=compare_stored, args=(candidate,),
-                      **button)
-        else:
-            fetch = st.button("Download and add", icon=":material/download:", **button)
-    if fetch:
-        slot = st.empty()
+    if not spot_path(candidate).exists():
         try:
             fetch_here(candidate, bar_in(slot))
         except Exception as error:
-            slot.error(f"Could not download {candidate['name']}: {error}")
+            slot.empty()
+            return str(error)
+        slot.empty()
+    compare_stored(candidate)
+    return None
+
+
+def compare_chips(spots, here, chosen):
+    """Your other spots as chips, the ones compared lit: a click takes one
+    out or puts it back, and the table follows."""
+    options = [key for key in spots if key != here]
+    if not options:
+        return
+    names = told_apart([here, *options], spots)
+    # Set before it is drawn, so the chips show the comparison as it stands.
+    st.session_state["compare_chips"] = list(chosen)
+    st.pills("Your spots", options, selection_mode="multi",
+             format_func=lambda key: as_text(names[key]), key="compare_chips",
+             on_change=chips_changed, args=(chosen,),
+             help=f"Lit: side by side with this spot, up to {COMPARE_UP_TO} of them. "
+             "Click one to take it out or put it back.")
+
+
+def also_here(spots, here, chosen):
+    """This same place in each other source you have no spot for yet, a
+    button each, to see how far the data agree: one on disk joins at once,
+    any other downloads first, its bar under the buttons."""
+    offers = []
+    for source in SOURCES:
+        if source == SOURCE:
+            continue
+        other, km, _ = found_at(LATITUDE, LONGITUDE, source)
+        if other is not None and spot_key(other) not in spots:
+            offers.append((other, km))
+    if not offers:
+        return
+    room = len(chosen) < COMPARE_UP_TO
+    st.html(f'<div class="pick-label">{html.escape(LOCATION_NAME)} in other data</div>')
+    joining = None
+    with st.container(horizontal=True, gap="small", key="also_here"):
+        for other, km in offers:
+            source, stored = other["source"], spot_path(other).exists()
+            label = (f"{STATION_NAMES[source]} {other['station']}, {km:.0f} km away"
+                     if other.get("station") else
+                     f"{MODEL_NAMES[source]}, the {CELL_SIZES[source]} cell")
+            note = (FULL if not room else
+                    f"{other['name']}: on disk, it joins at once." if stored else
+                    f"{other['name']}: downloads first, {DOWNLOAD_TIME[source]}.")
+            if st.button(as_text(label), key=f"also_{spot_key(other)}", disabled=not room,
+                         icon=":material/add:" if stored else ":material/download:",
+                         help=note):
+                joining = other
+    if joining:
+        slot = st.empty()
+        failed = join_compare(joining, slot)
+        if failed:
+            slot.error(f"Could not download {joining['name']}: {failed}")
         else:
-            compare_stored(candidate)
-            st.rerun(scope=scope)
+            st.session_state.pop("compare_said", None)
+            st.rerun()
 
 
 def station_words(candidate, km, where):
@@ -4209,7 +4262,7 @@ def station_words(candidate, km, where):
 
 
 def compare_map(source, spots, chosen, here):
-    """The map beside the compare button: this spot, the spots compared and
+    """The map beside your spots: this spot, the spots compared and
     your other spots in `source`, the stations near for a station source,
     the outline of AROME's area for AROME, and the point you clicked with
     its cell, drawn as a layer of its own so a click leaves the map where
@@ -4266,101 +4319,52 @@ def compare_map(source, spots, chosen, here):
     return fresh_click(result, f"compare_map_{source}_seen")
 
 
+def click_to_compare(point, source, chosen, slot):
+    """What a click on the map does: the spot of `source` there joins the
+    comparison, downloaded first behind a bar in `slot` where need be.
+    Returns what it found, to say under the map."""
+    named = plain_source(source)
+    found, km, why = found_at(*point, source)
+    if found is None:
+        return f"Nothing from {named} there: {why}."
+    if spot_key(found) == spot_key(spot):
+        return f"That is {LOCATION_NAME} itself."
+    what = (station_words(found, km, "from where you clicked") if found.get("station")
+            else f"**{spot_title(found)}**, the {CELL_SIZES[source]} cell where you clicked")
+    if spot_key(found) in chosen:
+        return f"{what}, is in the comparison already."
+    if len(chosen) >= COMPARE_UP_TO:
+        return f"{what}: {FULL}"
+    failed = join_compare(found, slot)
+    return f"Could not download {what}: {failed}" if failed else f"Added {what}."
+
+
 def map_picker(spots, chosen, where):
-    """Beside the compare button: which data a click fetches, this spot's
-    own unless you pick another, the map, and below it the spot of that
-    data where you clicked, with its button."""
+    """Beside your spots: which data a click finds, this spot's own unless
+    you pick another, and the map. A click puts the spot of that data there
+    in the comparison at once, downloaded first where it is not on disk,
+    and says under the map what it found."""
     source = st.segmented_control(
         "Or click the map, in this data", list(SOURCES), default=SOURCE, required=True,
         key="map_source", format_func=lambda key: SOURCES[key].split(" · ")[0],
         help=f"{LOCATION_NAME} has {plain_source(SOURCE)}, so the map starts there: like with "
-        "like. Pick other data to find its cell or station at the place you click.",
+        "like. Pick other data to add its cell or station at the place you click.",
     ) or SOURCE
     named = plain_source(source)
     clicked = compare_map(source, spots, chosen, where)
+    slot = st.empty()
     if clicked:
         st.session_state["compare_at"] = (spot_key(spot), source, *clicked)
+        said = click_to_compare(clicked, source, chosen, slot)
+        st.session_state["compare_said"] = (spot_key(spot), source, said)
         st.rerun()
-    st.caption(f"Click anywhere for the {named} "
+    said = st.session_state.get("compare_said")
+    if said and said[:2] == (spot_key(spot), source):
+        st.markdown(said[2])
+    st.caption(f"Click anywhere to add the {named} "
                + ("station nearest" if source in STATION_FILES else "cell")
                + f" there. Teal: this spot and the spots compared; blue: your other {named} spots"
                + ("; grey: stations." if source in STATION_FILES else "."))
-    at = st.session_state.get("compare_at")
-    if not at or at[:2] != (spot_key(spot), source):
-        return
-    found, km, why = found_at(*at[2:], source)
-    room = len(chosen) < COMPARE_UP_TO
-    if found is None:
-        st.caption(f"Nothing from {named} there: {why}.")
-    elif spot_key(found) == spot_key(spot):
-        st.caption(f"That is {LOCATION_NAME} itself.")
-    elif found.get("station"):
-        pick_row(found, "map", chosen, room, station_words(found, km, "from where you clicked"),
-                 scope="app")
-    else:
-        pick_row(found, "map", chosen, room,
-                 f"**{spot_title(found)}**, the cell where you clicked", scope="app")
-
-
-@st.dialog("Compare with other spots", width="medium", icon=":material/compare_arrows:",
-           on_dismiss="rerun")
-def compare_picker(dates):
-    """Pick the spots to set beside this one on your `dates`, from lists:
-    your spots in this spot's own data first, like with like, then this same
-    place in each other source, then your spots in other data. A place you
-    have no spot at yet is found on the map beside the button. Adding,
-    removing and downloading all happen in here; Show the comparison, or
-    closing it, brings the page up to date."""
-    spots = my_locations(with_record=True)
-    here = spot_key(spot)
-    chosen = compared_keys(spots, here)
-    room = len(chosen) < COMPARE_UP_TO
-    own = plain_source(SOURCE)
-    st.markdown(f"Which spots should stand beside **{LOCATION_NAME}** on {dates_label(dates)}?")
-
-    pick_label(f"Your spots in {own}, like this one")
-    alike = [key for key, entry in spots.items()
-             if entry.get("source", "era5") == SOURCE and key != here]
-    if alike:
-        with st.container(height=230 if len(alike) > 4 else "content", border=False):
-            for key in alike:
-                pick_row(spots[key], "alike", chosen, room, f"**{spot_title(spots[key])}**")
-    else:
-        st.caption(f"None of your other spots use {own} yet: click the map beside the button "
-                   "to find one.")
-
-    # This same place in each other source: how far the data agree.
-    pick_label(f"{LOCATION_NAME} in other data")
-    same, missing = set(), []
-    for source in SOURCES:
-        if source == SOURCE:
-            continue
-        other, km, why = found_at(LATITUDE, LONGITUDE, source)
-        if other is None:
-            missing.append(f"{plain_source(source)} ({why})")
-            continue
-        same.add(spot_key(other))
-        what = (station_words(other, km, "away") if other.get("station")
-                else f"**The {CELL_SIZES[source]} cell over this spot**")
-        pick_row(other, "same", chosen, room, what)
-    if missing:
-        st.caption(f"Nothing here from {joined(missing)}.")
-
-    rest = [key for key, entry in spots.items()
-            if entry.get("source", "era5") != SOURCE and key != here and key not in same]
-    if rest:
-        pick_label("Your spots in other data")
-        with st.container(height=230 if len(rest) > 4 else "content", border=False):
-            for key in rest:
-                pick_row(spots[key], "rest", chosen, room, f"**{spot_title(spots[key])}**")
-    st.caption("Somewhere new? Close this and click the map beside the button.")
-
-    with st.container(horizontal=True, vertical_alignment="center", key="pick_foot"):
-        st.caption(f"{len(chosen)} of {COMPARE_UP_TO} added" if chosen else "Nothing added yet.",
-                   width="stretch")
-        if st.button("Show the comparison" if chosen else "Close", type="primary",
-                     icon=":material/arrow_forward:" if chosen else None, key="pick_done"):
-            st.rerun()
 
 
 # An arrow blowing the way the wind goes, turned by `to` degrees from north.
@@ -4476,8 +4480,11 @@ if st.session_state["mode"] == "window":
         return trip_outlook(path, path.stat().st_mtime, spots[key]["zone"], years_back,
                             wind, lasting, hours, dates, shift, feels)
 
-    # Nothing is compared until you ask: then this spot and the ones you
-    # added, best first.
+    # Your other spots stand beside this one from the start, nothing to
+    # press: each time you come in from the start screen, or to another spot.
+    if st.session_state.get("trip_compare_for") != spot_key(spot):
+        st.session_state["trip_compare"] = first_compared(spots, where)
+        st.session_state["trip_compare_for"] = spot_key(spot)
     chosen = compared_keys(spots, where)
     st.session_state["trip_compare"] = chosen
     # The spot spelled out under the table: this one, or one you clicked in it.
@@ -4532,8 +4539,9 @@ if st.session_state["mode"] == "window":
             "filter.</div>"
         )
 
-        # --- Compare: the big button with the map beside it, then, once
-        # there are spots to compare, the spots side by side under both ---
+        # --- Compare: your spots side by side from the start, a chip each to
+        # take one out or put it back, the map beside them for any other,
+        # then the table under both ---
         if chosen:
             order = sorted(outlooks, key=lambda key: (-totals.get(key, -1), key != where))
             top = max(totals.values(), default=None)
@@ -4560,34 +4568,27 @@ if st.session_state["mode"] == "window":
                     + (f"against {bare(totals[where])} at {bold[where]}." if where in totals
                        else f"and {bold[where]} has no record on these dates.")
                 )
-        with st.container(key="trip_compared" if chosen else "trip_cta"):
+        with st.container(key="trip_panel"):
             text_col, map_col = st.columns(2, gap="large")
             with text_col:
-                if not chosen:
-                    others = [{"era5": "ERA5", "arome": "AROME", "meteoswiss": "MeteoSwiss stations",
-                               "metar": "airports"}[source] for source in SOURCES if source != SOURCE]
-                    st.html(
-                        f'<div class="cta-title">Compare {html.escape(LOCATION_NAME)} with other '
-                        "spots</div>"
-                        f'<div class="cta-sub">See side by side which spot gets the most wind on '
-                        f"{dates_label(dates)}. Pick from your spots with the button, or click a "
-                        f"place on the map. Both start with {plain_source(SOURCE)}, the data "
-                        f"this spot has; {', '.join(others[:-1])} or {others[-1]} are one click "
-                        "away.</div>"
-                    )
-                    if st.button("Compare with other spots", type="primary",
-                                 icon=":material/compare_arrows:", key="trip_open_compare"):
-                        compare_picker(dates)
-                else:
+                if chosen:
                     st.html(f'<div class="cta-title">Side by side on {dates_label(dates)}</div>'
                             f'<div class="stage-verdict">{verdict}</div>')
-                    with st.container(horizontal=True, vertical_alignment="center", gap="small",
-                                      key="trip_compared_top"):
-                        if st.button("Add or change spots", icon=":material/edit:",
-                                     key="trip_change_compare"):
-                            compare_picker(dates)
-                        st.button("Clear", icon=":material/close:", type="tertiary",
-                                  key="trip_clear_compare", on_click=clear_compare)
+                else:
+                    has_others = any(key != where for key in spots)
+                    st.html(
+                        f'<div class="cta-title invite">Compare {html.escape(LOCATION_NAME)} '
+                        "with other spots</div>"
+                        f'<div class="cta-sub">See side by side which spot gets the most wind '
+                        f"on {dates_label(dates)}. "
+                        + ("Click your spots below to set them beside this one, or a place on "
+                           "the map." if has_others else
+                           "Click a place on the map and it joins at once, downloaded if need "
+                           "be.")
+                        + "</div>"
+                    )
+                compare_chips(spots, where, chosen)
+                also_here(spots, where, chosen)
             with map_col:
                 map_picker(spots, chosen, where)
             if chosen:

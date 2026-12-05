@@ -2,8 +2,9 @@
   "+37.00_-8.25": {
     "lat": 37.0,
     "lon": -8.25,
-    "name": "+37.00, -8.25",
-    "zone": "Europe/Lisbon"
+    "source": "era5",
+    "zone": "Europe/Lisbon",
+    "name": "Atlantic Ocean near Albufeira"
   },
   "+50.50_-2.25": {
     "lat": 50.5,
@@ -122,5 +123,96 @@
     "source": "arome",
     "zone": "Europe/Madrid",
     "name": "Balearic Sea near Palma"
+  },
+  "+39.25_+2.50": {
+    "lat": 39.25,
+    "lon": 2.5,
+    "source": "era5",
+    "name": "Balearic Sea, 38 km S of Palma",
+    "zone": "Europe/Madrid"
+  },
+  "+43.75_+8.00": {
+    "lat": 43.75,
+    "lon": 8.0,
+    "source": "era5",
+    "zone": "Europe/Rome",
+    "name": "Ligurian Sea near Imperia"
+  },
+  "arome_+43.75_+8.00": {
+    "lat": 43.75,
+    "lon": 8.0,
+    "source": "arome",
+    "zone": "Europe/Rome",
+    "name": "Ligurian Sea near Imperia"
+  },
+  "arome_+39.49_+2.64": {
+    "lat": 39.49,
+    "lon": 2.64,
+    "source": "arome",
+    "zone": "Europe/Madrid",
+    "name": "Balearic Sea near Palma"
+  },
+  "arome_+39.42_-0.27": {
+    "lat": 39.42,
+    "lon": -0.27,
+    "source": "arome",
+    "name": "Balearic Sea near Valencia",
+    "zone": "Europe/Madrid"
+  },
+  "arome_+39.47_+2.64": {
+    "lat": 39.47,
+    "lon": 2.64,
+    "source": "arome",
+    "zone": "Europe/Madrid",
+    "name": "Balearic Sea near Palma"
+  },
+  "arome_+39.12_+9.11": {
+    "lat": 39.12,
+    "lon": 9.11,
+    "source": "arome",
+    "name": "Tyrrhenian Sea near Cagliari",
+    "zone": "Europe/Rome"
+  },
+  "+42.00_+5.00": {
+    "lat": 42.0,
+    "lon": 5.0,
+    "source": "era5",
+    "zone": "Etc/GMT",
+    "name": "Mediterranean Sea, 148 km S of Marseille"
+  },
+  "+43.25_+7.00": {
+    "lat": 43.25,
+    "lon": 7.0,
+    "source": "era5",
+    "zone": "Europe/Paris",
+    "name": "Mediterranean Sea, 29 km SE of Fr\u00e9jus"
+  },
+  "arome_+42.73_+5.80": {
+    "lat": 42.73,
+    "lon": 5.8,
+    "source": "arome",
+    "zone": "Etc/GMT",
+    "name": "Mediterranean Sea, 45 km S of Toulon"
+  },
+  "arome_+40.45_+1.93": {
+    "lat": 40.45,
+    "lon": 1.93,
+    "source": "arome",
+    "name": "Balearic Sea, 106 km S of Barcelona",
+    "zone": "Etc/GMT"
+  },
+  "+36.75_-7.00": {
+    "lat": 36.75,
+    "lon": -7.0,
+    "source": "era5",
+    "zone": "Etc/GMT",
+    "name": "Atlantic Ocean, 58 km S of Huelva"
+  },
+  "arome_+39.52_+2.65": {
+    "lat": 39.52,
+    "lon": 2.65,
+    "source": "arome",
+    "name": "Balearic Sea near Palma",
+    "zone": "Europe/Madrid"
   }
 }
